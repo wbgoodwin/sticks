@@ -16,7 +16,10 @@
 //!
 //! Sheet goods (the subfloor) are planned separately in [`sheets`] and ride
 //! along on the same [`CutList`] so the shopping list and total cover both.
+//! Cabinet panels are planned in [`panels`] with guillotine cuts, kerf and
+//! grain.
 
+pub mod panels;
 pub mod sheets;
 
 use std::collections::BTreeMap;
@@ -24,6 +27,10 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use sticks_core::{Length, Member, Nominal, Rules, SheetPiece, SheetStock, Stock};
 
+pub use panels::{
+    plan_panels, BandingLine, CutLine, Offcut, PanelError, PanelOptions, PanelPlan, PanelSheet,
+    PanelSheetLine, PlacedPanel, SawCut,
+};
 pub use sheets::{plan_sheets, sheet_bom, Sheet, SheetCut, SheetLine};
 /// Stock lengths assumed for a size the project lists no stock for.
 pub use sticks_core::DEFAULT_STOCK_FEET;
