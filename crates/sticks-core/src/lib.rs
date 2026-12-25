@@ -3,6 +3,7 @@
 
 pub mod joint;
 pub mod lumber;
+pub mod panel;
 pub mod project;
 pub mod units;
 
@@ -11,10 +12,11 @@ pub use lumber::{
     longest_board, tenths_of_degree, Cut, Member, MemberKind, Nominal, SheetPiece, SheetUse,
     DEFAULT_STOCK_FEET,
 };
+pub use panel::{Material, Panel, PanelGrain, PanelRole, SheetGrain};
 pub use project::{
     BeamStyle, Building, CornerStyle, Deck, DeckCode, DeckSupport, DeckingMaterial, Fastening,
     Floor, FloorSupport, FramingSpecies, Hardware, LayoutStart, Opening, OpeningKind, Pitch, Porch,
     PorchDeck, Project, ProjectError, Roof, RoofKind, Rules, Sheathing, SheetStock, Species, Stock,
     Wall, WallEnd, DEFAULT_GROUND_SNOW_PSF, DEFAULT_ROOF_DEAD_PSF,
 };
-pub use units::{Length, ParseLengthError};
+pub use units::{Length, ParseLengthError, UNITS_PER_INCH, UNITS_PER_MM};

@@ -1,0 +1,164 @@
+# Panels for two frameless base cabinets, written out by hand to try the
+# sheet optimizer: `sticks panels examples/panels.toml`. Cabinet rules will
+# generate parts like these; the sizes here are a sample, not a checked
+# design. B1 is a 24" three-drawer base, B2 a 30" door base, both 34-1/2"
+# tall and 24" deep with 23/32" plywood boxes and 1/4" MDF backs.
+
+name = "Two base cabinets (panels only)"
+
+[rules]
+kerf = "1/8\""
+
+[[material]]
+key = "birch-3/4"
+name = "3/4\" birch plywood"
+thickness = "23/32\""
+price_cents = 8500
+
+[[material]]
+key = "birch-1/2"
+name = "1/2\" birch plywood"
+thickness = "15/32\""
+price_cents = 6200
+
+[[material]]
+key = "mdf-1/4"
+name = "1/4\" MDF"
+thickness = "1/4\""
+grain = "none"
+price_cents = 1800
+
+[[panel]]
+label = "B1-side"
+role = "side"
+material = "birch-3/4"
+length = "34-1/2\""
+width = "23-1/4\""
+quantity = 2
+band_length_edges = 1
+
+[[panel]]
+label = "B1-bottom"
+role = "bottom"
+material = "birch-3/4"
+length = "22-9/16\""
+width = "23-1/4\""
+band_length_edges = 1
+
+[[panel]]
+label = "B1-stretcher"
+role = "stretcher"
+material = "birch-3/4"
+length = "22-9/16\""
+width = "4\""
+quantity = 2
+
+[[panel]]
+label = "B1-front-top"
+role = "drawer_front"
+material = "birch-3/4"
+length = "23-7/8\""
+width = "5-7/8\""
+band_length_edges = 2
+band_width_edges = 2
+
+[[panel]]
+label = "B1-front-mid"
+role = "drawer_front"
+material = "birch-3/4"
+length = "23-7/8\""
+width = "11-7/8\""
+band_length_edges = 2
+band_width_edges = 2
+
+[[panel]]
+label = "B1-front-low"
+role = "drawer_front"
+material = "birch-3/4"
+length = "23-7/8\""
+width = "12-5/8\""
+band_length_edges = 2
+band_width_edges = 2
+
+[[panel]]
+label = "B2-side"
+role = "side"
+material = "birch-3/4"
+length = "34-1/2\""
+width = "23-1/4\""
+quantity = 2
+band_length_edges = 1
+
+[[panel]]
+label = "B2-bottom"
+role = "bottom"
+material = "birch-3/4"
+length = "28-9/16\""
+width = "23-1/4\""
+band_length_edges = 1
+
+[[panel]]
+label = "B2-stretcher"
+role = "stretcher"
+material = "birch-3/4"
+length = "28-9/16\""
+width = "4\""
+quantity = 2
+
+[[panel]]
+label = "B2-shelf"
+role = "shelf"
+material = "birch-3/4"
+length = "28-1/2\""
+width = "22\""
+band_length_edges = 1
+
+[[panel]]
+label = "B2-door"
+role = "door"
+material = "birch-3/4"
+length = "30-1/4\""
+width = "14-7/8\""
+quantity = 2
+band_length_edges = 2
+band_width_edges = 2
+
+[[panel]]
+label = "B1-drawer-side"
+role = "drawer_side"
+material = "birch-1/2"
+length = "21\""
+width = "4-1/2\""
+quantity = 6
+
+[[panel]]
+label = "B1-drawer-end"
+role = "drawer_back"
+material = "birch-1/2"
+length = "21-1/16\""
+width = "4-1/2\""
+quantity = 6
+
+[[panel]]
+label = "B1-back"
+role = "back"
+material = "mdf-1/4"
+length = "30-1/4\""
+width = "23-1/2\""
+grain = "any"
+
+[[panel]]
+label = "B2-back"
+role = "back"
+material = "mdf-1/4"
+length = "30-1/4\""
+width = "29-1/2\""
+grain = "any"
+
+[[panel]]
+label = "B1-drawer-bottom"
+role = "drawer_bottom"
+material = "mdf-1/4"
+length = "21\""
+width = "21-1/2\""
+quantity = 3

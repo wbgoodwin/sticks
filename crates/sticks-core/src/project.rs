@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::joint::JointKind;
 use crate::lumber::Nominal;
+use crate::panel::{Material, Panel};
 use crate::units::Length;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -48,6 +49,12 @@ pub struct Project {
     pub hardware: Option<Hardware>,
     #[serde(default, rename = "wall", skip_serializing_if = "Vec::is_empty")]
     pub walls: Vec<Wall>,
+    /// Sheet goods that panels are cut from (cabinets and furniture).
+    #[serde(default, rename = "material", skip_serializing_if = "Vec::is_empty")]
+    pub materials: Vec<Material>,
+    /// Flat parts cut from those sheets, planned by the sheet optimizer.
+    #[serde(default, rename = "panel", skip_serializing_if = "Vec::is_empty")]
+    pub panels: Vec<Panel>,
 }
 
 /// A rectangular footprint. The front wall runs along `width`; the side walls
@@ -977,6 +984,45 @@ stud_to_plate = "none"
                 .rise_over(Length::inches(164) + Length::from_sixteenths(8)),
             Length::from_sixteenths(41 * 16 + 2)
         );
+    }
+
+    #[test]
+    fn shed_files_save_without_panel_entries() {
+        for text in [
+            include_str!("../../../examples/shed.toml"),
+            include_str!("../../../examples/deck.toml"),
+        ] {
+            let p = Project::from_toml(text).unwrap();
+            assert!(p.materials.is_empty() && p.panels.is_empty());
+            let saved = p.to_toml().unwrap();
+            assert!(!saved.contains("[[material]]") && !saved.contains("[[panel]]"));
+            assert_eq!(Project::from_toml(&saved).unwrap(), p);
+        }
+    }
+
+    #[test]
+    fn panels_ride_along_with_a_shed() {
+        let text = format!(
+            "{}\n{}",
+            include_str!("../../../examples/shed.toml"),
+            r#"
+[[material]]
+key = "birch-3/4"
+thickness = "23/32\""
+
+[[panel]]
+label = "S1"
+material = "birch-3/4"
+length = "24\""
+width = "11-7/32\""
+quantity = 4
+"#
+        );
+        let p = Project::from_toml(&text).unwrap();
+        assert_eq!(p.materials[0].thickness, Length::from_sixty_fourths(46));
+        assert_eq!(p.panels[0].width.to_string(), "11-7/32\"");
+        let saved = p.to_toml().unwrap();
+        assert_eq!(Project::from_toml(&saved).unwrap(), p);
     }
 
     #[test]
