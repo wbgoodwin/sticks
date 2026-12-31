@@ -3,8 +3,8 @@
 use std::fmt::Write;
 
 use sticks_core::RoofKind;
-use sticks_core::{Cut, LayoutStart};
-use sticks_cutlist::CutList;
+use sticks_core::{Cut, LayoutStart, Length, SheetGrain};
+use sticks_cutlist::{CutLine, CutList, PanelPlan};
 use sticks_hardware::HardwareList;
 use sticks_rules::{
     CodeCheck, FramedDeck, FramedFloor, FramedPorch, FramedRoof, FramedSheathing, FramedWall,
@@ -473,4 +473,102 @@ pub fn cut_list(cl: &CutList, on_hand: &[String], hardware: &HardwareList) -> St
 
 fn dollars(cents: u64) -> String {
     format!("${}.{:02}", cents / 100, cents % 100)
+}
+
+/// The sheet plan for a project's panels: shopping lines, edge banding, and
+/// each sheet's parts, cuts in order, and offcuts.
+pub fn panel_plan(plan: &PanelPlan, kerf: Length) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "Sheets");
+    let _ = writeln!(out);
+    for line in &plan.shopping {
+        let price = match (line.unit_price_cents, line.total_cents) {
+            (Some(each), Some(total)) => {
+                format!("  @ {} = {}", dollars(each.into()), dollars(total))
+            }
+            _ => String::new(),
+        };
+        let _ = writeln!(
+            out,
+            "  {:>3} x {} ({:#}) sheet {} x {}{price}",
+            line.count, line.name, line.thickness, line.width, line.length
+        );
+    }
+    for b in &plan.banding {
+        let _ = writeln!(
+            out,
+            "  edge banding for {}: {} of edges, buy {}",
+            b.material,
+            b.length.to_tape_string(),
+            b.to_buy
+        );
+    }
+    if let Some(total) = plan.total_cents {
+        let _ = writeln!(out, "  total {}", dollars(total));
+    }
+    let parts: usize = plan.sheets.iter().map(|s| s.parts.len()).sum();
+    let _ = writeln!(
+        out,
+        "  {} sheets for {parts} parts, {:.1}% of the sheets used (kerf {kerf:#})",
+        plan.sheets.len(),
+        plan.used_percent
+    );
+    for s in &plan.sheets {
+        let _ = writeln!(out);
+        let grain = match s.grain {
+            SheetGrain::Length => "grain along the length",
+            SheetGrain::Width => "grain across",
+            SheetGrain::None => "no grain",
+        };
+        let _ = writeln!(
+            out,
+            "Sheet {}  {:#} x {:#}, {grain}, {:.0}% used",
+            s.id, s.length, s.width, s.used_percent
+        );
+        for p in &s.parts {
+            let name = if p.copy > 1 || plan_has_copies(plan, &p.label) {
+                format!("{} #{}", p.label, p.copy)
+            } else {
+                p.label.clone()
+            };
+            let turned = if p.turned { ", turned" } else { "" };
+            let _ = writeln!(
+                out,
+                "  {name:<18} {:>9} x {:<9} at {:#}, {:#}{turned}",
+                format!("{:#}", p.along),
+                format!("{:#}", p.across),
+                p.x,
+                p.y
+            );
+        }
+        if !s.cuts.is_empty() {
+            let _ = writeln!(out, "  cuts:");
+            for c in &s.cuts {
+                let (what, axis) = match c.line {
+                    CutLine::Rip => ("rip", "y"),
+                    CutLine::Crosscut => ("crosscut", "x"),
+                };
+                let _ = writeln!(
+                    out,
+                    "    {:>2}. {what} at {axis} = {:#}, from {:#} to {:#}",
+                    c.step, c.at, c.from, c.to
+                );
+            }
+        }
+        for o in &s.offcuts {
+            let _ = writeln!(
+                out,
+                "  offcut {:#} x {:#} at {:#}, {:#}",
+                o.along, o.across, o.x, o.y
+            );
+        }
+    }
+    out
+}
+
+fn plan_has_copies(plan: &PanelPlan, label: &str) -> bool {
+    plan.sheets
+        .iter()
+        .flat_map(|s| &s.parts)
+        .any(|p| p.label == label && p.copy > 1)
 }

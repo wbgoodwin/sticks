@@ -367,13 +367,41 @@ the cheapest stock length that still holds its pieces.
   their thickness. No kerf is taken
   between sheet pieces, so an edge piece may run a blade's width short.
 
+## Panels and sheet layouts
+
+Groundwork for cabinets. A project can list sheet goods as `[[material]]`
+(true thickness, sheet size, which way the grain runs or `grain = "none"`,
+price) and flat parts as `[[panel]]` (material, length, width, quantity,
+`grain = "length"`, `"width"` or `"any"`, and how many edges get banding).
+Cabinet rules will generate panels later; until then they can be written by
+hand, as in `examples/panels.toml`.
+
+```sh
+cargo run -p sticks-cli -- panels examples/panels.toml                 # sheets, parts, cuts in order, offcuts
+cargo run -p sticks-cli -- panels examples/panels.toml --edge-trim 1/4 # trim factory edges first
+cargo run -p sticks-cli -- panels examples/panels.toml --json
+```
+
+- Every cut is a guillotine cut: it runs edge to edge across the piece it's
+  made in, as a table saw or track saw cuts, and the cuts are listed in the
+  order to make them.
+- Each cut loses the rules' kerf. Parts keep their grain the way they ask;
+  `any` parts, and every part of a grainless material, may be turned.
+- Parts go into the leftover they fill best, on any open sheet. The plan is
+  run with the parts in several orders and with three rules for which of a
+  part's two cuts comes first, and the one with the fewest sheets wins. On
+  200 random sets of parts it never needs more sheets than the shelf packer
+  and needs about 4% fewer overall.
+- Leftovers at least 3" both ways are listed as offcuts. Edge banding is
+  totaled per material with 10% added, rounded up to the foot.
+
 ## Layout
 
 | Crate | Purpose |
 | --- | --- |
-| `sticks-core` | Lengths in integer 1/16", lumber sizes, members, the TOML project file |
+| `sticks-core` | Fixed-point lengths, lumber sizes, members, panels, the TOML project file |
 | `sticks-rules` | Generators for floors, walls, openings, roofs, porches and sheathing |
-| `sticks-cutlist` | Bill of materials and the cut-list optimizer |
+| `sticks-cutlist` | Bill of materials, the cut-list optimizer and the sheet panel optimizer |
 | `sticks-export` | CSV, SVG elevations, printable pages |
 | `sticks-cli` | The `sticks` command |
 | `sticks-wasm` | The core compiled to WebAssembly for the app |
@@ -397,9 +425,15 @@ identical results.
 
 ## Lengths
 
-Project files accept builder notation: `10'`, `10' 3-1/2"`, `92-5/8"`, `3.5`
-(a bare number is inches). Everything is stored as whole sixteenths of an inch,
-so sums never drift.
+Project files accept builder notation: `10'`, `10' 3-1/2"`, `92-5/8"`,
+`23/32"`, `3.5` (a bare number is inches), and millimeters: `32 mm`,
+`18.5mm`. Everything is stored as whole units of 1/8128" (1/320 mm), so sums
+never drift and every 1/64" and every 0.1 mm is exact: 23/32" plywood and the
+32 mm system need no rounding. Lengths print with fractions down to 1/64";
+anything finer prints in millimeters so it reads back exactly.
+
+Framing still lays out on the 1/16" grid a tape reads: pitch math and
+trigonometry round to the nearest sixteenth, as they always have.
 
 ## License
 
