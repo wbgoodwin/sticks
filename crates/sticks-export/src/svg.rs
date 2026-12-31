@@ -2779,7 +2779,10 @@ mod tests {
 
     #[test]
     fn draws_every_part_of_the_shed() {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let framed = frame_project(&p).unwrap();
         let front = framed.walls[0].as_ref().unwrap();
         let svg = wall_svg(&p.name, front, p.rules.layout_from);
@@ -2857,8 +2860,10 @@ mod tests {
 
     #[test]
     fn draws_the_example_deck_with_its_checks_and_notice() {
-        let p =
-            sticks_core::Project::from_toml(include_str!("../../../examples/deck.toml")).unwrap();
+        let p = sticks_core::Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/deck.toml"
+        ))
+        .unwrap();
         let framed = sticks_rules::frame_project(&p).unwrap();
         let d = framed.deck.as_ref().unwrap().as_ref().unwrap();
         let deck = p.deck.as_ref().unwrap();

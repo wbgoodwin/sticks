@@ -1254,8 +1254,8 @@ stud_to_plate = "none"
     #[test]
     fn shed_files_save_without_panel_entries() {
         for text in [
-            include_str!("../../../examples/shed.toml"),
-            include_str!("../../../examples/deck.toml"),
+            include_str!("../../../crates/sticks-schema/tests/legacy/shed.toml"),
+            include_str!("../../../crates/sticks-schema/tests/legacy/deck.toml"),
         ] {
             let p = Project::from_toml(text).unwrap();
             assert!(p.materials.is_empty() && p.panels.is_empty());
@@ -1269,7 +1269,7 @@ stud_to_plate = "none"
     fn panels_ride_along_with_a_shed() {
         let text = format!(
             "{}\n{}",
-            include_str!("../../../examples/shed.toml"),
+            include_str!("../../../crates/sticks-schema/tests/legacy/shed.toml"),
             r#"
 [[material]]
 key = "birch-3/4"

@@ -12,11 +12,13 @@
 //! whether it frames.
 
 mod convert;
+mod file;
 mod spec;
 mod types;
 mod validate;
 
-pub use convert::{blank_project, from_project, to_project, Converted};
+pub use convert::{blank_project, compact_design, from_project, to_project, Converted};
+pub use file::{is_schema_file, load_project, save_project, Cutting, ProjectFile};
 pub use types::*;
 pub use validate::{claude_schema, schema, validate, Note, Report};
 

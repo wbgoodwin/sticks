@@ -1070,8 +1070,10 @@ mod tests {
 
     #[test]
     fn the_sample_cabinets_plan_on_four_sheets() {
-        let p =
-            sticks_core::Project::from_toml(include_str!("../../../examples/panels.toml")).unwrap();
+        let p = sticks_core::Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/panels.toml"
+        ))
+        .unwrap();
         let opts = PanelOptions {
             kerf: p.rules.kerf,
             ..Default::default()

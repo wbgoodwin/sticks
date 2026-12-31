@@ -639,7 +639,10 @@ mod tests {
 
     #[test]
     fn frames_the_reference_shed() {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let f = frame_project(&p).unwrap();
         assert!(f.errors().is_empty(), "{:?}", f.errors());
         let walls: Vec<&FramedWall> = f.walls.iter().flatten().collect();
@@ -682,7 +685,10 @@ mod tests {
 
     #[test]
     fn wall_sheathing_joints_land_on_studs() {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let f = frame_project(&p).unwrap();
         let s = f.sheathing.as_ref().unwrap().as_ref().unwrap();
         for (face, wall) in s.walls.iter().zip(f.walls.iter().flatten()) {
@@ -725,7 +731,7 @@ mod tests {
 
     #[test]
     fn gable_roof_frames_level_walls_and_gable_studs() {
-        let toml = include_str!("../../../examples/shed.toml")
+        let toml = include_str!("../../../crates/sticks-schema/tests/legacy/shed.toml")
             .replace("pitch = \"2:12\"", "kind = \"gable\"\npitch = \"6:12\"");
         let p = Project::from_toml(&toml).unwrap();
         let f = frame_project(&p).unwrap();

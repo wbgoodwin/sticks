@@ -598,7 +598,10 @@ mod tests {
 
     #[test]
     fn the_whole_shed_needs_fewer_boards_than_one_per_piece() {
-        let project = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let project = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let framed = sticks_rules::frame_project(&project).unwrap();
         assert!(framed.errors().is_empty());
         let members = framed.members();

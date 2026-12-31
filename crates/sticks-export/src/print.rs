@@ -532,7 +532,10 @@ mod tests {
 
     #[test]
     fn packet_has_a_page_per_drawing() {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let framed = frame_project(&p).unwrap();
         let cl = cut_list_with_sheets(
             &framed.members(),

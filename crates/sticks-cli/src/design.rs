@@ -39,7 +39,7 @@ pub fn validate(path: &Path, base: Option<Project>, json: bool, toml: bool) -> R
         println!("{}", pretty(&report)?);
     } else if toml {
         if let Some(p) = &report.project {
-            print!("{}", p.to_toml().map_err(|e| e.to_string())?);
+            print!("{}", sticks_schema::save_project(p)?);
         }
     } else {
         for n in &report.problems {

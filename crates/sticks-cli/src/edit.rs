@@ -62,7 +62,7 @@ pub fn run(project: &Project, path: &Path, request: &str, opts: &Opts) -> Result
         return Ok(());
     };
     if write {
-        let text = p.project.to_toml().map_err(|e| e.to_string())?;
+        let text = sticks_schema::save_project(&p.project)?;
         std::fs::write(path, text).map_err(|e| format!("can't write {}: {e}", path.display()))?;
         if !as_json {
             println!("Saved {}.", path.display());

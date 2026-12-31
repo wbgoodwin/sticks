@@ -7,7 +7,10 @@ use sticks_intent::{
 };
 
 fn shed() -> Project {
-    Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap()
+    Project::from_toml(include_str!(
+        "../../../crates/sticks-schema/tests/legacy/shed.toml"
+    ))
+    .unwrap()
 }
 
 /// Confident classifier answers.

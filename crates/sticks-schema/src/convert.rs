@@ -42,6 +42,32 @@ pub fn blank_project(name: &str) -> Project {
 /// hold replaces what `base` had. Shape and fit problems come back as notes
 /// with a path; whether the result frames is [`crate::validate`]'s job.
 pub fn to_project(design: &Design, base: &Project) -> Result<Converted, Vec<Note>> {
+    let (c, p) = convert(design, base);
+    let mut problems = c.problems;
+    problems.extend(c.misfits);
+    if problems.is_empty() {
+        Ok(Converted {
+            project: p,
+            assumptions: c.notes.assumed,
+        })
+    } else {
+        Err(problems)
+    }
+}
+
+/// Like [`to_project`], but a design that doesn't fit still becomes a
+/// project, the way a project file whose door runs past its wall still
+/// opens: only problems that leave nothing to build fail.
+pub(crate) fn to_project_leniently(design: &Design, base: &Project) -> Result<Project, Vec<Note>> {
+    let (c, p) = convert(design, base);
+    if c.problems.is_empty() {
+        Ok(p)
+    } else {
+        Err(c.problems)
+    }
+}
+
+fn convert(design: &Design, base: &Project) -> (Converter, Project) {
     let mut c = Converter::default();
     let mut p = base.clone();
     p.name = design.name.clone();
@@ -181,21 +207,17 @@ pub fn to_project(design: &Design, base: &Project) -> Result<Converted, Vec<Note
     }
     p.walls = side_walls;
     p.walls.extend(free_walls);
-
-    if c.problems.is_empty() {
-        Ok(Converted {
-            project: p,
-            assumptions: c.notes.assumed,
-        })
-    } else {
-        Err(c.problems)
-    }
+    (c, p)
 }
 
 #[derive(Default)]
 struct Converter {
     notes: Notes,
+    /// Problems that leave no project to build.
     problems: Vec<Note>,
+    /// Problems a project can still hold, such as an opening past the end
+    /// of its wall, which framing reports in turn.
+    misfits: Vec<Note>,
 }
 
 impl Converter {
@@ -203,9 +225,13 @@ impl Converter {
         self.problems.push(Note { path, message });
     }
 
+    fn misfit(&mut self, path: String, message: String) {
+        self.misfits.push(Note { path, message });
+    }
+
     fn positive(&mut self, path: &str, v: Length) {
         if v <= Length::ZERO {
-            self.problem(path.to_string(), format!("{v} has to be more than zero"));
+            self.misfit(path.to_string(), format!("{v} has to be more than zero"));
         }
     }
 
@@ -249,7 +275,7 @@ impl Converter {
     fn tees(&mut self, tees: &[Length], length: Length, path: &str) {
         for (k, t) in tees.iter().enumerate() {
             if *t <= Length::ZERO || *t >= length {
-                self.problem(
+                self.misfit(
                     format!("{path}.tees[{k}]"),
                     format!("{t} isn't inside the {length} wall"),
                 );
@@ -297,7 +323,7 @@ impl Converter {
             self.positive(&format!("{opath}.width"), width);
             self.positive(&format!("{opath}.height"), tall);
             if sill < Length::ZERO {
-                self.problem(
+                self.misfit(
                     format!("{opath}.sill_height"),
                     "can't be below the floor".into(),
                 );
@@ -308,14 +334,14 @@ impl Converter {
                 Place::Center => Length::from_sixteenths((length - width).sixteenths() / 2),
             };
             if offset < Length::ZERO || offset + width > length {
-                self.problem(
+                self.misfit(
                     format!("{opath}.place"),
                     format!("a {width} wide opening there runs past the end of the {length} wall"),
                 );
             }
             if let Some(h) = height {
                 if sill + tall > h {
-                    self.problem(
+                    self.misfit(
                         format!("{opath}.height"),
                         format!("its top, {} up, is above the {h} wall", sill + tall),
                     );
@@ -323,7 +349,7 @@ impl Converter {
             }
             for (m, other) in out.iter().enumerate() {
                 if offset < other.offset + other.width && other.offset < offset + width {
-                    self.problem(
+                    self.misfit(
                         format!("{opath}.place"),
                         format!("it overlaps {path}.openings[{m}]"),
                     );
@@ -345,6 +371,17 @@ impl Converter {
 /// The design for `project`, every value spelled out. Fails for the few
 /// project files a design can't hold, such as a floor with no building.
 pub fn from_project(project: &Project) -> Result<Design, String> {
+    design_of(project, false)
+}
+
+/// Like [`from_project`], but leaving out every value that is Sticks'
+/// default, the way a project file is saved.
+pub fn compact_design(project: &Project) -> Result<Design, String> {
+    design_of(project, true)
+}
+
+fn design_of(project: &Project, compact: bool) -> Result<Design, String> {
+    let opening = |o: &Opening| opening_spec(o, compact);
     let mut structures = Vec::new();
     let building_id = "building";
     match &project.building {
@@ -366,7 +403,7 @@ pub fn from_project(project: &Project) -> Result<Design, String> {
                 }
                 walls.push(SideWall {
                     side,
-                    openings: w.openings.iter().map(opening_spec).collect(),
+                    openings: w.openings.iter().map(opening).collect(),
                     tees: w.tees.clone(),
                 });
             }
@@ -375,21 +412,40 @@ pub fn from_project(project: &Project) -> Result<Design, String> {
                 width: b.width,
                 depth: b.depth,
                 height: b.height,
-                floor: project.floor.as_ref().map(FloorSpec::from_core),
-                roof: project.roof.as_ref().map(RoofSpec::from_core),
+                floor: project.floor.as_ref().map(|f| {
+                    if compact {
+                        FloorSpec::from_core_compact(f, &Floor::default())
+                    } else {
+                        FloorSpec::from_core(f)
+                    }
+                }),
+                roof: project.roof.as_ref().map(|r| {
+                    if compact {
+                        RoofSpec::from_core_compact(r, &Roof::default())
+                    } else {
+                        RoofSpec::from_core(r)
+                    }
+                }),
                 sheathing: project.sheathing.clone(),
                 walls,
             }));
             if let Some(porch) = &project.porch {
-                structures.push(Structure::Porch(PorchSpec::from_core(
-                    porch,
-                    "porch".to_string(),
-                    Against {
-                        structure: building_id.to_string(),
-                        side: PorchSide::Front,
-                    },
-                    porch.deck.as_ref().map(PorchDeckSpec::from_core),
-                )));
+                let id = "porch".to_string();
+                let against = Against {
+                    structure: building_id.to_string(),
+                    side: PorchSide::Front,
+                };
+                let spec = if compact {
+                    let deck = porch
+                        .deck
+                        .as_ref()
+                        .map(|d| PorchDeckSpec::from_core_compact(d, &PorchDeck::default()));
+                    PorchSpec::from_core_compact(porch, &Porch::default(), id, against, deck)
+                } else {
+                    let deck = porch.deck.as_ref().map(PorchDeckSpec::from_core);
+                    PorchSpec::from_core(porch, id, against, deck)
+                };
+                structures.push(Structure::Porch(spec));
             }
         }
         None => {
@@ -405,14 +461,21 @@ pub fn from_project(project: &Project) -> Result<Design, String> {
         }
     }
     if let Some(d) = &project.deck {
-        structures.push(Structure::Deck(DeckSpec::from_core(
-            d,
-            "deck".to_string(),
-            d.width,
-            d.depth,
-            d.height,
-            d.stairs.clone(),
-        )));
+        let id = "deck".to_string();
+        let spec = if compact {
+            DeckSpec::from_core_compact(
+                d,
+                &Deck::default(),
+                id,
+                d.width,
+                d.depth,
+                d.height,
+                d.stairs.clone(),
+            )
+        } else {
+            DeckSpec::from_core(d, id, d.width, d.depth, d.height, d.stairs.clone())
+        };
+        structures.push(Structure::Deck(spec));
     }
     for w in &project.walls {
         if project.building.is_some() && Side::from_id(&w.id).is_some() {
@@ -431,25 +494,35 @@ pub fn from_project(project: &Project) -> Result<Design, String> {
             left_end: w.left_end,
             right_end: w.right_end,
             tees: w.tees.clone(),
-            openings: w.openings.iter().map(opening_spec).collect(),
+            openings: w.openings.iter().map(opening).collect(),
         }));
     }
     Ok(Design {
         schema: Version::V1,
         name: project.name.clone(),
-        framing: Some(FramingSpec::from_core(&project.rules)),
+        framing: if compact {
+            let f = FramingSpec::from_core_compact(&project.rules, &Rules::default());
+            (f != FramingSpec::from_core_compact(&Rules::default(), &Rules::default())).then_some(f)
+        } else {
+            Some(FramingSpec::from_core(&project.rules))
+        },
         structures,
         questions: Vec::new(),
     })
 }
 
-fn opening_spec(o: &Opening) -> OpeningSpec {
+fn opening_spec(o: &Opening, compact: bool) -> OpeningSpec {
+    let usual = o.kind.usual();
+    // A size is kept whole: width and height go together, so a door that
+    // is only as tall as usual still names its height.
+    let usual_size = o.width == usual.width && o.height == usual.height;
+    let keep = |unusual: bool| !compact || unusual;
     OpeningSpec {
         kind: o.kind,
         place: Place::Left { distance: o.offset },
-        width: Some(o.width),
-        height: Some(o.height),
-        sill_height: Some(o.sill_height),
-        header: Some(o.header),
+        width: keep(!usual_size).then_some(o.width),
+        height: keep(!usual_size).then_some(o.height),
+        sill_height: keep(o.sill_height != usual.sill_height).then_some(o.sill_height),
+        header: keep(o.header != usual.header).then_some(o.header),
     }
 }

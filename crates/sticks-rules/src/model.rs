@@ -661,7 +661,10 @@ mod tests {
     use crate::building::frame_project;
 
     fn shed() -> (Project, Vec<Solid>) {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let f = frame_project(&p).unwrap();
         let m = model(&p, &f);
         (p, m)
@@ -686,7 +689,10 @@ mod tests {
 
     #[test]
     fn every_member_is_in_the_model() {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         let f = frame_project(&p).unwrap();
         let m = model(&p, &f);
         let members = m.iter().filter(|s| s.member.is_some()).count();

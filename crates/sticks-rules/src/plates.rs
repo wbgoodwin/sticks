@@ -186,7 +186,10 @@ mod tests {
     use sticks_core::Project;
 
     fn shed() -> crate::FramedProject {
-        let p = Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap();
+        let p = Project::from_toml(include_str!(
+            "../../../crates/sticks-schema/tests/legacy/shed.toml"
+        ))
+        .unwrap();
         frame_project(&p).unwrap()
     }
 
