@@ -5,9 +5,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sticks_core::{
-    BeamStyle, Deck, DeckCode, DeckSupport, DeckingMaterial, Floor, FloorSupport, FramingSpecies,
-    LayoutStart, Length, Nominal, OpeningKind, Pitch, Porch, PorchDeck, Roof, RoofKind, Rules,
-    Sheathing, Species, WallEnd,
+    BeamStyle, Deck, DeckAttach, DeckCode, DeckSite, DeckStairs, DeckSupport, DeckingMaterial,
+    Floor, FloorSupport, FramingSpecies, GuardRule, LayoutStart, LedgerFasteners, Length, Nominal,
+    OpeningKind, Pitch, Porch, PorchDeck, Roof, RoofKind, Rules, Sheathing, Species, WallEnd,
 };
 
 use crate::spec::spec;
@@ -369,9 +369,11 @@ spec! {
             width: Length,
             /// Along the joists, outside to outside.
             depth: Length,
-            /// Ground to the top of the decking. Over 30" needs guards, which
-            /// Sticks doesn't draw yet.
+            /// Ground to the top of the decking. Over 30" needs guards.
             height: Length,
+            /// Stairs down to the ground. Leave it out for none.
+            #[serde(default, skip_serializing_if = "Vec::is_empty")]
+            stairs: Vec<DeckStairs>,
         }
         /// Joist and rim size. Default 2x8.
         fill joist: Nominal,
@@ -420,6 +422,16 @@ spec! {
         keep frost_depth: Length,
         /// Pier tops above the ground. Default 2".
         fill pier_above_grade: Length,
+        /// Freestanding, or hung from the house on a ledger along its back
+        /// edge. Default freestanding.
+        fill attach: DeckAttach,
+        /// What holds a ledger to the house's band joist. Default 1/2" lag
+        /// screws.
+        fill ledger_fasteners: LedgerFasteners,
+        /// When the open sides get guards. Default where the code needs them.
+        fill guards: GuardRule,
+        /// Where the deck sits on the lot, for the site plan.
+        keep site: DeckSite,
     }
 }
 

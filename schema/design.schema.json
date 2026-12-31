@@ -32,6 +32,20 @@
         }
       ]
     },
+    "DeckAttach": {
+      "oneOf": [
+        {
+          "const": "freestanding",
+          "description": "On its own footings all round, beams at the front and back.",
+          "type": "string"
+        },
+        {
+          "const": "ledger",
+          "description": "The back edge is a ledger bolted to the house's band joist, and the\njoists hang from it.",
+          "type": "string"
+        }
+      ]
+    },
     "DeckCode": {
       "description": "A set of deck rules to check a deck against.",
       "oneOf": [
@@ -46,6 +60,111 @@
           "type": "string"
         }
       ]
+    },
+    "DeckSide": {
+      "description": "A side of a deck, seen from above with the front at the bottom.",
+      "enum": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "type": "string"
+    },
+    "DeckSite": {
+      "additionalProperties": false,
+      "description": "The lot around a deck, for the site plan. Seen from above with the\nstreet at the bottom; the deck's front faces the back of the lot.",
+      "properties": {
+        "address": {
+          "description": "The address, in the sheet's title.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from_left": {
+          "$ref": "#/$defs/Length",
+          "default": "20'",
+          "description": "From the left lot line to the deck's left side. Default 20'."
+        },
+        "from_rear": {
+          "$ref": "#/$defs/Length",
+          "default": "40'",
+          "description": "From the rear lot line to the deck's front edge. Default 40'."
+        },
+        "house": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SiteHouse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The house, drawn for reference."
+        },
+        "lot_depth": {
+          "$ref": "#/$defs/Length",
+          "default": "120'",
+          "description": "From the street to the rear lot line. Default 120'."
+        },
+        "lot_width": {
+          "$ref": "#/$defs/Length",
+          "default": "80'",
+          "description": "Along the street. Default 80'."
+        },
+        "setback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Least distance the zoning allows from the deck to any lot line.\nLeft out, distances are shown but not checked."
+        },
+        "street": {
+          "description": "The street's name, written along the bottom.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DeckStairs": {
+      "additionalProperties": false,
+      "description": "A flight of stairs from the decking down to a concrete pad at grade.",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Length",
+          "default": "0\"",
+          "description": "From the start of that side to the stair's near edge: from the left\nend along the front or back, from the front along the left or right.\nDefault 0\"."
+        },
+        "side": {
+          "$ref": "#/$defs/DeckSide",
+          "default": "front",
+          "description": "The side it leaves from. Default front."
+        },
+        "stringer": {
+          "$ref": "#/$defs/Nominal",
+          "default": "2x12",
+          "description": "Cut stringer size. Default 2x12."
+        },
+        "tread": {
+          "$ref": "#/$defs/Nominal",
+          "default": "2x6",
+          "description": "Tread boards, two to a tread. Default 2x6."
+        },
+        "width": {
+          "$ref": "#/$defs/Length",
+          "default": "3'",
+          "description": "Outside to outside of the stringers. Default 36\", the code's least."
+        }
+      },
+      "type": "object"
     },
     "DeckSupport": {
       "oneOf": [
@@ -287,12 +406,51 @@
         }
       ]
     },
+    "GuardRule": {
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "Guards on every open side when the decking is more than 30\" above\nthe ground, as the code requires.",
+          "type": "string"
+        },
+        {
+          "const": "always",
+          "description": "Guards on every open side, however low.",
+          "type": "string"
+        },
+        {
+          "const": "never",
+          "description": "No guards. Fails the code check when they're needed.",
+          "type": "string"
+        }
+      ]
+    },
     "LayoutStart": {
       "enum": [
         "left",
         "right"
       ],
       "type": "string"
+    },
+    "LedgerFasteners": {
+      "description": "Fasteners through a deck ledger into the house, as the IRC's ledger\ntable lists them.",
+      "oneOf": [
+        {
+          "const": "lag_screws",
+          "description": "1/2\" lag screws.",
+          "type": "string"
+        },
+        {
+          "const": "bolts",
+          "description": "1/2\" through-bolts with nuts and washers.",
+          "type": "string"
+        },
+        {
+          "const": "bolts_with_spacers",
+          "description": "1/2\" through-bolts with a 1/2\" stack of washers between the ledger\nand the house, to let water drain.",
+          "type": "string"
+        }
+      ]
     },
     "Length": {
       "description": "A length in builder notation: feet with ', inches with \", fractions to the sixteenth, like \"12'\", \"7' 3\\\"\", \"38-1/2\\\"\" or \"3/4\\\"\".",
@@ -763,6 +921,31 @@
       ],
       "type": "object"
     },
+    "SiteHouse": {
+      "additionalProperties": false,
+      "description": "The house on a site plan, as a rectangle.",
+      "properties": {
+        "depth": {
+          "$ref": "#/$defs/Length",
+          "default": "30'"
+        },
+        "from_left": {
+          "$ref": "#/$defs/Length",
+          "default": "15'",
+          "description": "From the left lot line to the house's left side."
+        },
+        "from_street": {
+          "$ref": "#/$defs/Length",
+          "default": "30'",
+          "description": "From the street to the house's front."
+        },
+        "width": {
+          "$ref": "#/$defs/Length",
+          "default": "40'"
+        }
+      },
+      "type": "object"
+    },
     "Species": {
       "description": "Wood species groups in the code's deck span tables.",
       "oneOf": [
@@ -1009,6 +1192,17 @@
           "additionalProperties": false,
           "description": "A deck standing on its own footings, away from any building.",
           "properties": {
+            "attach": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DeckAttach"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Freestanding, or hung from the house on a ledger along its back\nedge. Default freestanding."
+            },
             "beam": {
               "anyOf": [
                 {
@@ -1110,9 +1304,20 @@
               ],
               "description": "Space between decking boards. Default 1/8\"."
             },
+            "guards": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/GuardRule"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the open sides get guards. Default where the code needs them."
+            },
             "height": {
               "$ref": "#/$defs/Length",
-              "description": "Ground to the top of the decking. Over 30\" needs guards, which\nSticks doesn't draw yet."
+              "description": "Ground to the top of the decking. Over 30\" needs guards."
             },
             "id": {
               "description": "A short name for it, like \"deck\".",
@@ -1132,6 +1337,17 @@
             "kind": {
               "const": "deck",
               "type": "string"
+            },
+            "ledger_fasteners": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LedgerFasteners"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What holds a ledger to the house's band joist. Default 1/2\" lag\nscrews."
             },
             "live_psf": {
               "description": "Live load, pounds per square foot. Default 40.",
@@ -1208,6 +1424,17 @@
               ],
               "description": "Most room between supports along a beam. Defaults to the longest\nspan the code allows."
             },
+            "site": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DeckSite"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the deck sits on the lot, for the site plan."
+            },
             "soil_psf": {
               "description": "Soil bearing pressure for footing sizes, pounds per square foot.\nDefault 1500.",
               "format": "uint32",
@@ -1227,6 +1454,13 @@
                 }
               ],
               "description": "Wood species group for the span tables. Default southern pine."
+            },
+            "stairs": {
+              "description": "Stairs down to the ground. Leave it out for none.",
+              "items": {
+                "$ref": "#/$defs/DeckStairs"
+              },
+              "type": "array"
             },
             "support": {
               "anyOf": [

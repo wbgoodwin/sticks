@@ -32,6 +32,8 @@ pub fn blank_project(name: &str) -> Project {
         deck: None,
         hardware: None,
         walls: Vec::new(),
+        materials: Vec::new(),
+        panels: Vec::new(),
     }
 }
 
@@ -148,6 +150,7 @@ pub fn to_project(design: &Design, base: &Project) -> Result<Converted, Vec<Note
                 core.width = d.width;
                 core.depth = d.depth;
                 core.height = d.height;
+                core.stairs = d.stairs.clone();
                 p.deck = Some(core);
             }
             Structure::Wall(w) => {
@@ -408,6 +411,7 @@ pub fn from_project(project: &Project) -> Result<Design, String> {
             d.width,
             d.depth,
             d.height,
+            d.stairs.clone(),
         )));
     }
     for w in &project.walls {

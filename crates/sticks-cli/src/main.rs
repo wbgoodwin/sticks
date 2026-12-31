@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use sticks_core::Project;
-use sticks_cutlist::{cut_list_with_sheets, CutList};
+use sticks_cutlist::{cut_list_with_sheets, plan_panels, CutList, PanelOptions};
 use sticks_hardware::HardwareList;
 use sticks_rules::{frame_project, FramedProject};
 
@@ -41,6 +41,17 @@ enum Command {
     },
     /// Plan which stock boards to buy and how to cut every piece from them.
     Cuts { project: PathBuf },
+    /// Plan the project's panels on whole sheets: guillotine cuts in order,
+    /// the rules' kerf between parts, grain kept the way each part asks.
+    Panels {
+        project: PathBuf,
+        /// Trimmed off every factory edge before laying out parts, e.g. 1/4".
+        #[arg(long, default_value = "0")]
+        edge_trim: String,
+        /// Print the plan as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Write the shopping list and cut list as CSV, an SVG drawing of every
     /// wall, the floor, roof, porch and sheathing, and a printable build
     /// packet.
@@ -110,6 +121,11 @@ fn main() -> ExitCode {
             print!("{}", text::cut_list(&cl, &f.on_hand_names(&p.on_hand), &hw));
             Ok(())
         }),
+        Command::Panels {
+            project,
+            edge_trim,
+            json,
+        } => load(&project).and_then(|p| panels(&p, &edge_trim, json)),
         Command::Build { project, out } => load(&project).and_then(|p| build(&p, &out)),
         Command::Edit {
             project,
@@ -148,6 +164,26 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn panels(project: &Project, edge_trim: &str, json: bool) -> Result<(), String> {
+    if project.panels.is_empty() {
+        return Err("the project lists no [[panel]] entries".into());
+    }
+    let edge_trim = edge_trim.parse().map_err(|e| format!("{e}"))?;
+    let opts = PanelOptions {
+        kerf: project.rules.kerf,
+        edge_trim,
+        ..PanelOptions::default()
+    };
+    let plan = plan_panels(&project.panels, &project.materials, opts).map_err(|e| e.to_string())?;
+    if json {
+        let text = serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?;
+        println!("{text}");
+    } else {
+        print!("{}", text::panel_plan(&plan, opts.kerf));
+    }
+    Ok(())
 }
 
 fn load(path: &Path) -> Result<Project, String> {
@@ -307,6 +343,15 @@ fn build(project: &Project, out: &Path) -> Result<(), String> {
             "deck-section.svg".to_string(),
             sticks_export::deck_section_svg(name, deck, d),
         ));
+        if sticks_export::has_deck_details(d) {
+            files.push((
+                "deck-details.svg".to_string(),
+                sticks_export::deck_details_svg(name, deck, d),
+            ));
+        }
+        if let Some(svg) = sticks_export::deck_site_svg(name, deck, d) {
+            files.push(("deck-site.svg".to_string(), svg));
+        }
         files.push((
             "decking.svg".to_string(),
             sticks_export::decking_svg(name, deck, d),
