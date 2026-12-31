@@ -85,6 +85,16 @@ macro_rules! spec {
                     $( $f: spec!(@from $how, c, $f), )*
                 }
             }
+
+            /// The spec for a core value, leaving out what matches `base`,
+            /// which [`Self::to_core`] fills back in.
+            #[allow(dead_code)]
+            pub(crate) fn from_core_compact(c: &$Core, base: &$Core, $( $ef: $et, )*) -> Self {
+                Self {
+                    $( $ef, )*
+                    $( $f: spec!(@compact $how, c, base, $f), )*
+                }
+            }
         }
     };
 
@@ -101,6 +111,12 @@ macro_rules! spec {
         Some($c.$f.clone())
     };
     (@from keep, $c:ident, $f:ident) => {
+        $c.$f.clone()
+    };
+    (@compact fill, $c:ident, $base:ident, $f:ident) => {
+        ($c.$f != $base.$f).then(|| $c.$f.clone())
+    };
+    (@compact keep, $c:ident, $base:ident, $f:ident) => {
         $c.$f.clone()
     };
 }

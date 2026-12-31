@@ -4,14 +4,19 @@
 # stand on round concrete footings, and the joists run a foot past each
 # beam so the beams sit back out of sight. Four risers step down off the
 # middle of the front to a concrete pad.
+schema = "sticks/1"
 name = "Backyard deck"
 
-[rules]
+[framing]
 on_center = "16\""
-kerf = "1/8\""
 layout_from = "left"
 
-[deck]
+[cutting]
+kerf = "1/8\""
+
+[[structure]]
+kind = "deck"
+id = "deck"
 code = "fairfax2021"
 width = "16'"          # along the beams
 depth = "12'"          # along the joists
@@ -26,7 +31,7 @@ post = "4x4"
 decking = "5/4x6"
 species = "southern_pine"
 
-[[deck.stairs]]
+[[structure.stairs]]
 side = "front"
 at = "6'"              # from the left end; 36" wide
 

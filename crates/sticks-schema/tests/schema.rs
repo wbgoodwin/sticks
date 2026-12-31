@@ -10,7 +10,7 @@ fn example(name: &str) -> Project {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples")
         .join(name);
-    Project::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap()
+    sticks_schema::load_project(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
 /// Project -> design -> JSON -> validate -> the same project.
@@ -281,4 +281,95 @@ fn the_checked_in_schema_is_current() {
 fn a_design_written_by_hand_parses() {
     let d: Design = serde_json::from_str(SMALL).unwrap();
     assert_eq!(d.structures.len(), 1);
+}
+
+fn legacy(name: &str) -> Project {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/legacy")
+        .join(name);
+    Project::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn every_example_is_in_the_new_shape() {
+    for name in ["shed.toml", "deck.toml", "panels.toml"] {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples")
+            .join(name);
+        let text = std::fs::read_to_string(path).unwrap();
+        assert!(sticks_schema::is_schema_file(&text), "{name}");
+    }
+}
+
+#[test]
+fn old_files_open_as_the_same_project() {
+    // The old copies are kept so this stays true.
+    for name in ["shed.toml", "deck.toml", "panels.toml"] {
+        assert_eq!(example(name), legacy(name), "{name}");
+    }
+}
+
+#[test]
+fn saving_writes_the_new_shape_and_reads_back() {
+    for name in ["shed.toml", "deck.toml", "panels.toml"] {
+        let p = example(name);
+        let text = sticks_schema::save_project(&p).unwrap();
+        assert!(text.starts_with("schema = \"sticks/1\""), "{name}:\n{text}");
+        assert_eq!(sticks_schema::load_project(&text).unwrap(), p, "{name}");
+    }
+}
+
+#[test]
+fn saving_leaves_out_defaults() {
+    let text = sticks_schema::save_project(&example("deck.toml")).unwrap();
+    // 5/4x6 decking and 4x4 posts are the defaults.
+    assert!(
+        !text.contains("decking =") && !text.contains("post ="),
+        "{text}"
+    );
+    assert!(text.contains("code = \"fairfax2021\""), "{text}");
+}
+
+#[test]
+fn a_door_past_its_wall_still_opens() {
+    let text = r#"
+schema = "sticks/1"
+name = "x"
+
+[[structure]]
+kind = "wall"
+id = "w"
+length = "8'"
+height = "8'"
+
+[[structure.openings]]
+kind = "door"
+place = { from = "left", distance = "7'" }
+"#;
+    let p = sticks_schema::load_project(text).unwrap();
+    assert_eq!(p.walls[0].openings[0].offset, Length::feet(7));
+}
+
+#[test]
+fn a_porch_against_nothing_does_not_open() {
+    let text = r#"
+schema = "sticks/1"
+name = "x"
+
+[[structure]]
+kind = "porch"
+id = "p"
+against = { structure = "shed", side = "front" }
+"#;
+    let e = sticks_schema::load_project(text).unwrap_err();
+    assert!(e.contains("structures[0].against.structure"), "{e}");
+}
+
+#[test]
+fn projects_the_schema_cannot_hold_save_the_old_way() {
+    // A floor with no building.
+    let p = Project::from_toml("name = \"x\"\n[floor]\n").unwrap();
+    let text = sticks_schema::save_project(&p).unwrap();
+    assert!(!text.contains("schema ="), "{text}");
+    assert_eq!(sticks_schema::load_project(&text).unwrap(), p);
 }

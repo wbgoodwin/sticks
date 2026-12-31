@@ -106,46 +106,60 @@ prices and kerf from. After a schema change, run
 
 ## Project file
 
-`examples/shed.toml` is the reference shed from the PRD. A `[building]` gives
-the footprint and the front wall's height; `[floor]`, `[roof]`, `[porch]` and
-`[sheathing]` build on it. A top-level `on_hand` list keeps stages you
-already have off the shopping list, such as `on_hand = ["floor"]`. The stages
-are `floor`, `subfloor`, `wall front` (and each other wall by id), `roof`,
-`porch`, `deck`, `wall sheathing` and `roof sheathing`.
+`examples/shed.toml` is the reference shed from the PRD. A project file is a
+design in the schema's shape (see [Designs as JSON](#designs-as-json)) plus
+the settings a design doesn't hold: `[cutting]` for the saw, `[[stock]]` and
+`[[sheet]]` for what the yard sells, `[hardware]` for connectors, and a
+top-level `on_hand` list that keeps stages you already have off the shopping
+list, such as `on_hand = ["floor"]`. The stages are `floor`, `subfloor`,
+`wall front` (and each other wall by id), `roof`, `porch`, `deck`,
+`wall sheathing` and `roof sheathing`. Anything left out takes Sticks'
+default, and saving leaves defaults out.
 
 ```toml
-[building]
-width = "18'"     # along the front wall
+schema = "sticks/1"
+name = "Backyard shed"
+
+[framing]
+on_center = "16\""
+wall_lumber = "2x4"
+
+[cutting]
+kerf = "1/8\""
+
+[[structure]]
+kind = "building"   # or "porch", "deck", "wall"
+id = "shed"
+width = "18'"       # along the front wall
 depth = "14'"
-height = "10'"    # the front (high) wall
+height = "10'"      # the front (high) wall
 
-[floor]
-joist = "2x6"
-beam = "4x6"
+[structure.floor]
 beams = 3
-support = "posts" # short posts on piers; or "piers", or "skids" on grade
+support = "posts"   # short posts on piers; or "piers", or "skids" on grade
 
-[roof]
-pitch = "2:12"    # kind = "gable" for a ridge over the middle
+[structure.roof]
+pitch = "2:12"      # kind = "gable" for a ridge over the middle
 
-[porch]           # a porch roof on posts off the front wall
-depth = "6'"
-[porch.deck]      # decking on joists, a step below the shed floor
-step_down = "1\""
-
-[sheathing]
-wall = "7/16\""
-roof = "1/2\""
-
-[[wall]]
-id = "front"      # front, back, left and right take their size from the building
-[[wall.opening]]
+[[structure.walls]]
+side = "front"
+[[structure.walls.openings]]
 kind = "door"
-# ...
+place = { from = "left", distance = "7' 3\"" }   # or from = "right", or "center"
+
+[[structure]]
+kind = "porch"      # a porch roof on posts off the building's front
+id = "porch"
+against = { structure = "shed", side = "front" }
+depth = "6'"
+[structure.deck]    # decking on joists, a step below the shed floor
+step_down = "1\""
 ```
 
-Walls with other ids (an interior partition, say) give their own `length`,
-`height` and ends, as before. A project with no `[building]` is just walls.
+A `wall` structure (an interior partition, say) gives its own `length`,
+`height` and ends. Files from before the schema, with `[building]` and
+`[[wall]]` at the top, still open everywhere and are saved in the new shape;
+`sticks upgrade old.toml --write` rewrites one (comments aren't kept).
 
 ### Hardware
 

@@ -4,9 +4,10 @@
 # design. B1 is a 24" three-drawer base, B2 a 30" door base, both 34-1/2"
 # tall and 24" deep with 23/32" plywood boxes and 1/4" MDF backs.
 
+schema = "sticks/1"
 name = "Two base cabinets (panels only)"
 
-[rules]
+[cutting]
 kerf = "1/8\""
 
 [[material]]

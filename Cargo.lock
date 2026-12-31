@@ -652,6 +652,7 @@ dependencies = [
  "sticks-core",
  "sticks-rules",
  "toml",
+ "toml_edit 0.22.27",
 ]
 
 [[package]]
@@ -666,6 +667,7 @@ dependencies = [
  "sticks-hardware",
  "sticks-intent",
  "sticks-rules",
+ "sticks-schema",
  "wasm-bindgen",
 ]
 

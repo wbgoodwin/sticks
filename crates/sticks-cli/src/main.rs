@@ -93,6 +93,14 @@ enum Command {
     },
     /// Print a project file's design as JSON in the schema's shape.
     Design { project: PathBuf },
+    /// Rewrite a project file from before the schema in the new shape.
+    /// Comments in the file are not kept.
+    Upgrade {
+        project: PathBuf,
+        /// Save it over the file instead of printing it.
+        #[arg(long)]
+        write: bool,
+    },
     /// Check a design written as JSON: that it reads, fits and frames, and
     /// what Sticks assumed for anything it left out.
     Validate {
@@ -147,6 +155,16 @@ fn main() -> ExitCode {
         }),
         Command::Schema { claude } => design::schema(claude),
         Command::Design { project } => load(&project).and_then(|p| design::export(&p)),
+        Command::Upgrade { project, write } => load(&project).and_then(|p| {
+            let text = sticks_schema::save_project(&p)?;
+            if write {
+                std::fs::write(&project, text)
+                    .map_err(|e| format!("can't write {}: {e}", project.display()))
+            } else {
+                print!("{text}");
+                Ok(())
+            }
+        }),
         Command::Validate {
             design,
             base,
@@ -189,7 +207,7 @@ fn panels(project: &Project, edge_trim: &str, json: bool) -> Result<(), String> 
 fn load(path: &Path) -> Result<Project, String> {
     let text =
         std::fs::read_to_string(path).map_err(|e| format!("can't read {}: {e}", path.display()))?;
-    Project::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))
+    sticks_schema::load_project(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Frames the whole project, failing on the first part that doesn't frame.

@@ -28,19 +28,21 @@ pub fn cut_list(project_json: &str) -> Result<String, JsError> {
     cut_list_json(project_json).map_err(|e| JsError::new(&e))
 }
 
-/// Reads a TOML project file into the JSON the app edits.
+/// Reads a TOML project file, in the schema's shape or the older one, into
+/// the JSON the app edits.
 #[wasm_bindgen]
 pub fn project_from_toml(text: &str) -> Result<String, JsError> {
-    let project = Project::from_toml(text).map_err(|e| JsError::new(&e.to_string()))?;
+    let project = sticks_schema::load_project(text).map_err(|e| JsError::new(&e))?;
     serde_json::to_string(&project).map_err(|e| JsError::new(&e.to_string()))
 }
 
-/// Writes the app's JSON project back out as a TOML project file.
+/// Writes the app's JSON project back out as a TOML project file in the
+/// schema's shape.
 #[wasm_bindgen]
 pub fn project_to_toml(project_json: &str) -> Result<String, JsError> {
     let project: Project =
         serde_json::from_str(project_json).map_err(|e| JsError::new(&e.to_string()))?;
-    project.to_toml().map_err(|e| JsError::new(&e.to_string()))
+    sticks_schema::save_project(&project).map_err(|e| JsError::new(&e))
 }
 
 /// Parses builder notation into sixteenths of an inch.
@@ -1236,16 +1238,30 @@ mod tests {
         let toml = include_str!("../../../examples/shed.toml");
         let json = project_from_toml(toml).unwrap();
         let back = project_to_toml(&json).unwrap();
+        assert!(back.starts_with("schema = \"sticks/1\""), "{back}");
         assert_eq!(
-            Project::from_toml(&back).unwrap(),
-            Project::from_toml(toml).unwrap()
+            sticks_schema::load_project(&back).unwrap(),
+            sticks_schema::load_project(toml).unwrap()
+        );
+    }
+
+    #[test]
+    fn old_project_files_still_open() {
+        let old = include_str!("../../../crates/sticks-schema/tests/legacy/shed.toml");
+        let new = include_str!("../../../examples/shed.toml");
+        assert_eq!(
+            project_from_toml(old).unwrap(),
+            project_from_toml(new).unwrap()
         );
     }
 
     #[test]
     fn reads_a_request_into_a_changed_project() {
         let project = serde_json::to_string(
-            &Project::from_toml(include_str!("../../../examples/shed.toml")).unwrap(),
+            &Project::from_toml(include_str!(
+                "../../../crates/sticks-schema/tests/legacy/shed.toml"
+            ))
+            .unwrap(),
         )
         .unwrap();
         // First the target, then, once it's settled, its own questions.
